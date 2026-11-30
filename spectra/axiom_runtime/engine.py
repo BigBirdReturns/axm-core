@@ -201,18 +201,18 @@ class SpectraEngine:
         """
         dev_mode = os.environ.get("SPECTRA_DEV_MODE") == "1"
 
-        # Resolve trusted key once for both paths.
+        # Resolve the operator's trust anchor once for both verifier paths.
         trusted_key_env = os.environ.get("SPECTRA_TRUSTED_PUBKEY")
         if trusted_key_env:
             trusted = Path(trusted_key_env).expanduser().resolve(strict=False)
-        else:
-            # Local/dev fallback only. Real deployments must pin a trusted publisher key.
+        elif dev_mode:
+            # Explicit development mode may verify integrity under the embedded key.
             trusted = shard_dir / "sig" / "publisher.pub"
-            if not dev_mode:
-                print(
-                    "[WARNING] SPECTRA_TRUSTED_PUBKEY not set. Falling back to shard's publisher.pub as trusted anchor.",
-                    file=sys.stderr,
-                )
+        else:
+            raise ValueError(
+                "Constitution check failed: SPECTRA_TRUSTED_PUBKEY must name an "
+                "operator-configured trusted publisher key outside development mode."
+            )
 
         # Prefer in-process verification (faster, no subprocess overhead).
         if genesis_verify_shard is not None:

@@ -153,11 +153,8 @@ def main():
     print(CYAN("[1/5] Booting Spectra Runtime..."))
     os.environ.setdefault("SPECTRA_DEV_MODE", "1")
 
-    # Auto-detect trusted key from shard if not set
-    if not os.environ.get("SPECTRA_TRUSTED_PUBKEY"):
-        pub = shard_dir / "sig" / "publisher.pub"
-        if pub.exists():
-            os.environ["SPECTRA_TRUSTED_PUBKEY"] = str(pub)
+    # The engine owns the explicit dev-mode embedded-key fallback. When an
+    # operator selects normal mode, only their configured trust anchor applies.
 
     engine = SpectraEngine()
 

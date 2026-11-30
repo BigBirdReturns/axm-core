@@ -76,12 +76,28 @@ curl -X POST http://localhost:8080/query \
 
 | Variable | Default | Description |
 |----------|---------|-------------|
-| `SPECTRA_TRUSTED_PUBKEY` | shard's embedded key | Path to the pinned 1344-byte trusted publisher key (set this in real deployments) |
-| `SPECTRA_DEV_MODE` | `0` | Enable dev mode (dev vault key; layout-only fallback when no verifier is installed) |
+| `SPECTRA_TRUSTED_PUBKEY` | required outside dev mode | Operator-configured path to the pinned 1344-byte trusted publisher key |
+| `SPECTRA_DEV_MODE` | `0` | Set exactly `1` for dev behavior: dev vault key, embedded publisher key when no trust anchor is configured, and layout-only fallback when no verifier is installed |
 | `SPECTRA_DB_PATH` | `spectra.db` | SQLite catalog path |
 | `SPECTRA_TEMP_ROOT` | system temp | Temp directory for decryption |
 | `SPECTRA_EMBED_PROVIDER` | `mock` | Embedding provider |
 | `SPECTRA_CHAT_PROVIDER` | `openai` | Chat provider |
+
+### Publisher trust
+
+Normal mounts fail before loading tables or registering a mount when
+`SPECTRA_TRUSTED_PUBKEY` is missing or empty. Configure a publisher key obtained
+through an independently trusted channel; a shard's bundled
+`sig/publisher.pub` establishes integrity under that key, not the operator's
+authorization of its publisher. The configured key applies to both the
+in-process and CLI verifier paths. Verification failure never falls back to
+the embedded key, including in development mode.
+
+`SPECTRA_DEV_MODE=1` explicitly retains embedded-key verification when no
+operator key is configured, plus the existing layout-only fallback if no
+verifier is available. The demo defaults to this development mode but respects
+an explicitly selected normal mode and does not promote a shard's embedded key
+into the operator's trust configuration.
 
 ## Clarion Support
 
