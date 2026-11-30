@@ -205,6 +205,14 @@ class SpectraEngine:
         trusted_key_env = os.environ.get("SPECTRA_TRUSTED_PUBKEY")
         if trusted_key_env:
             trusted = Path(trusted_key_env).expanduser().resolve(strict=False)
+            # A key that travels inside the shard is the publisher's own claim.
+            # Resolving first also catches a symlink that points back into it.
+            if not dev_mode and trusted.is_relative_to(shard_dir.resolve(strict=False)):
+                raise ValueError(
+                    "Constitution check failed: SPECTRA_TRUSTED_PUBKEY must be held "
+                    "outside the shard it authorizes; a key shipped inside the shard "
+                    "is not an operator trust anchor."
+                )
         elif dev_mode:
             # Explicit development mode may verify integrity under the embedded key.
             trusted = shard_dir / "sig" / "publisher.pub"

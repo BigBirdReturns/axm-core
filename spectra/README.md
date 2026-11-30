@@ -89,7 +89,10 @@ Normal mounts fail before loading tables or registering a mount when
 `SPECTRA_TRUSTED_PUBKEY` is missing or empty. Configure a publisher key obtained
 through an independently trusted channel; a shard's bundled
 `sig/publisher.pub` establishes integrity under that key, not the operator's
-authorization of its publisher. The configured key applies to both the
+authorization of its publisher. A configured path that resolves inside the
+shard being mounted, directly or through a symlink, is refused in normal
+mode for the same reason: hold the trust anchor outside the artifacts it
+authorizes. The configured key applies to both the
 in-process and CLI verifier paths. Verification failure never falls back to
 the embedded key, including in development mode.
 

@@ -172,3 +172,47 @@ def test_trust_anchor_demo_respects_operator_selected_normal_mode(
     assert exc.value.code == 1
     assert not os.environ.get("SPECTRA_TRUSTED_PUBKEY")
     assert "SPECTRA_TRUSTED_PUBKEY" in capsys.readouterr().out
+
+
+def test_trust_anchor_inside_shard_is_not_an_operator_anchor(
+    tmp_path, monkeypatch, engine, verifier_backend
+):
+    shard, _key = _compile_test_shard(tmp_path)
+    embedded = shard / "sig" / "publisher.pub"
+    assert embedded.is_file()
+    monkeypatch.setenv("SPECTRA_TRUSTED_PUBKEY", str(embedded))
+
+    with pytest.raises(ValueError, match="outside the shard"):
+        engine.mount_shard(str(shard))
+
+    assert engine._mount_specs == {}
+    assert engine.catalog.get_active_mounts() == []
+    assert engine.con.execute("SHOW TABLES").fetchall() == []
+
+
+def test_trust_anchor_symlink_into_shard_is_rejected(tmp_path, monkeypatch, engine):
+    shard, _key = _compile_test_shard(tmp_path)
+    link = tmp_path / "looks-external.pub"
+    try:
+        link.symlink_to(shard / "sig" / "publisher.pub")
+    except OSError:
+        pytest.skip("symlinks are unavailable on this platform")
+    monkeypatch.setenv("SPECTRA_TRUSTED_PUBKEY", str(link))
+
+    with pytest.raises(ValueError, match="outside the shard"):
+        engine.mount_shard(str(shard))
+
+    assert engine._mount_specs == {}
+    assert engine.catalog.get_active_mounts() == []
+
+
+def test_trust_anchor_dev_mode_may_name_the_embedded_key(
+    tmp_path, monkeypatch, engine, verifier_backend
+):
+    shard, _key = _compile_test_shard(tmp_path)
+    monkeypatch.setenv("SPECTRA_DEV_MODE", "1")
+    monkeypatch.setenv("SPECTRA_TRUSTED_PUBKEY", str(shard / "sig" / "publisher.pub"))
+
+    spec = engine.mount_shard(str(shard))
+
+    assert spec.mount_id in engine._mount_specs
